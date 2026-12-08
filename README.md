@@ -22,72 +22,45 @@ This is a local portfolio implementation of production-oriented ML engineering p
 
 ## System Architecture
 
-### Online inference
+![Predictive Maintenance MLOps System Architecture](docs/assets/system_architecture.svg)
 
-```text
-Streamlit client / HTTP client
-             |
-             v
-          FastAPI
-             |
-             v
-      Inference pipeline
-             |
-             +-- Validate raw engine history
-             +-- Construct causal temporal features
-             +-- Enforce ordered model-input contract
-             +-- Predict using verified fitted artifact
-             |
-             v
-      Latest-cycle RUL estimate
-             |
-             v
-        HTTP response
+The architecture separates offline model development and governance, request-driven inference, and operational feedback workflows. Solid arrows represent implemented information flows or analysis relationships; dashed arrows represent conditional boundaries or controlled simulation evidence.
 
-FastAPI / inference execution
-             |
-             +-- Service-request telemetry (including failures)
-             +-- Prediction telemetry (successful predictions)
-                         |
-                         v
-                  Local JSONL log
-                         |
-                         v
-                Runtime drift monitor
-```
+The serving path uses the frozen Random Forest artifact. The recorded Extra Trees registry promotion did not perform a deployment cutover. Monitoring analysis runs separately from prediction requests, and delayed-label performance and retraining decisions are demonstrated using controlled scenarios rather than a live outcome-ingestion pipeline.
 
-### Model lifecycle and feedback
+## Application Demonstration
 
-```text
-Historical data -> Grouped evaluation -> Candidate selection
-                                              |
-                                              v
-                                   MLflow model governance
-                                              |
-                                     Explicit deployment decision
-                                              |
-                                              v
-                                       Serving artifact
+The Streamlit application provides an interactive interface
+for requesting latest-cycle Remaining Useful Life predictions
+through the FastAPI backend.
 
-Prediction events -> PSI drift evidence -----------+
-                                                   |
-Prediction events + trustworthy delayed outcomes   |
-                  -> RMSE / MAE evidence ----------+
-                                                   v
-                                            Investigation
-                                                   |
-                                                   v
-                                          Retraining eligibility
-                                                   |
-                                       If authorized and data available
-                                                   v
-                                      Fit a separate challenger
-                                                   |
-                                                   v
-                                      Evaluation and validation
-```
+For a guided walkthrough of the application and its supporting
+MLOps capabilities, see the
+[Demonstration Guide](docs/demo_guide.md).
 
-The feedback diagram describes the governed lifecycle, including prospective steps. The project demonstrates decision and handoff logic; it does not automatically retrain or deploy a challenger. Delayed-label performance logic is exercised using controlled examples, not an operational label-ingestion pipeline.
+### Application Overview
+
+![Streamlit Application Overview](docs/assets/streamlit_overview.png)
+
+### Successful End-to-End Inference
+
+![Successful RUL Prediction](docs/assets/successful_prediction.png)
+
+The application demonstrates the integration of engine-history
+input, backend validation, temporal feature engineering,
+model inference, and prediction presentation.
+
+### Controlled Failure Handling
+
+![Invalid Input Handling](docs/assets/invalid_input.png)
+
+Input-contract enforcement prevents unsupported engine
+histories from producing unreliable predictions.
+
+These demonstrations exhibit application functionality
+under controlled conditions. Predictive performance is
+evaluated separately through the retained experimental
+evidence.
 
 ## Why This Project
 
@@ -135,9 +108,22 @@ The frozen inference contract requires a complete observed engine history with a
 
 Model development established a frozen Random Forest benchmark, screened alternative estimators including Extra Trees and Histogram Gradient Boosting, investigated nested hyperparameter tuning, and evaluated weighted versus unweighted training.
 
-The final experimental comparison is designed to compare the fixed, unweighted Extra Trees challenger with the frozen Random Forest benchmark using compatible engine-grouped evaluation conditions.
+The final experimental comparison evaluates the fixed, unweighted Extra Trees challenger against the frozen Random Forest benchmark recipe under compatible engine-grouped evaluation conditions. Both recipes use the same 36-feature contract and unweighted training. The incumbent recipe is refitted within experimental training boundaries rather than evaluated using its previously fitted serving artifact.
 
 The primary metric is pooled out-of-fold RMSE, with pooled out-of-fold MAE as a supporting metric. Both are measured in operating cycles; lower values indicate lower prediction error.
+
+| Model recipe | Pooled OOF RMSE (cycles) | Pooled OOF MAE (cycles) |
+|---|---:|---:|
+| Random Forest (frozen benchmark recipe) | 37.835 | 26.624 |
+| Extra Trees (fixed unweighted challenger) | 37.473 | 26.337 |
+
+![Random Forest and Extra Trees Model Performance Comparison](docs/assets/model_performance.png)
+
+The fixed Extra Trees challenger achieved **0.96% lower pooled OOF RMSE** (0.362 cycles) and **1.08% lower pooled OOF MAE** (0.287 cycles). The chart is generated directly from the retained comparison CSV rather than manually entered metrics.
+
+The fixed-recipe evaluation is distinct from nested evaluation of the hyperparameter-selection procedure; a recipe selected using development data is not independently evaluated merely by repeating cross-validation on that same population. Experimental improvements do not independently establish statistical significance, industrial value, registry approval, or deployment.
+
+See [Model Results and Documentation Evidence](docs/model_results_evidence.md) for exact metrics, configuration, lifecycle evidence, and interpretation boundaries.
 
 | Evidence | Retained report |
 |---|---|
@@ -146,10 +132,6 @@ The primary metric is pooled out-of-fold RMSE, with pooled out-of-fold MAE as a 
 | Fixed challenger configuration | [Challenger recipe](reports/phase_31_tg3_fixed_challenger_recipe.json) |
 | Experimental handoff | [Phase 3.1 handoff](reports/phase_31_handoff.json) |
 | Recorded promotion decision | [Phase 3.2 promotion decision](reports/phase_32_promotion_decision.json) |
-
-Exact headline metrics are not reproduced here until reconciled with the retained evaluation reports. The fixed-recipe evaluation is distinct from nested evaluation of the hyperparameter-selection procedure; a recipe selected using development data is not independently evaluated merely by repeating cross-validation on that same population.
-
-Experimental improvements do not independently establish statistical significance, industrial value, registry approval, or deployment.
 
 ## Production-Oriented ML Engineering
 
@@ -177,7 +159,9 @@ Docker packages the API and its frozen inference artifacts. Continuous integrati
 
 MLflow provides experiment lineage, registered model versions, aliases, and lifecycle metadata. The project separates experimental candidate selection, registration, validation, promotion, deployment, and actual serving identity.
 
-The checked-in Dockerfile packages the Phase 1.6 frozen inference artifacts. A registry alias change does not itself replace those files or establish a runtime deployment. Consult the retained promotion record and inspect the running application to determine the corresponding lifecycle states.
+The [Phase 3.2 promotion record](reports/phase_32_promotion_decision.json) records approval of Extra Trees version 3 in `fd001-rul`, with all required gates passed and the `champion` alias moved from Random Forest version 4 to version 3. It explicitly records that no deployment cutover was performed.
+
+The checked-in Dockerfile packages the Phase 1.6 frozen Random Forest inference artifacts, whose model and specification hashes match the retained identities. A registry alias change does not itself replace those files. The historical promotion record does not establish the present registry alias or the artifact loaded in a currently running application.
 
 ### Monitoring and observability
 
@@ -343,6 +327,16 @@ python scripts/phase33_monitor_runtime.py
 
 This is an on-demand monitoring operation, not a continuously scheduled production monitor. A window with fewer than 30 compatible prediction events cannot establish a stable distribution; a reference-incompatible window must be reconciled before evaluation. The presence of reference files alone does not imply current telemetry exists.
 
+### Regenerate the model-performance chart
+
+With the notebook dependencies installed, run from the repository root:
+
+```bash
+python scripts/build_model_performance.py
+```
+
+The script reads `reports/phase_31_handoff_model_comparison.csv` and generates `docs/assets/model_performance.png` without retraining either model.
+
 ### Reproducing experiments
 
 Running the existing application and reproducing the model-development experiments are separate objectives. The application uses retained fitted artifacts. Experimental reproduction additionally requires the raw dataset, applicable dependencies, evaluation scripts, feature configurations, grouped splits, and experiment policies.
@@ -366,16 +360,21 @@ Start with the [experiment contract](reports/phase_31_experiment_contract.json),
 | `scripts/` | Experiments, validation, and operational utilities |
 | `reports/` | Retained experimental evidence, policies, and model artifacts |
 | `docs/` | Technical documentation |
+| `docs/assets/` | Curated portfolio visualizations |
 | `requirements/` | Dependency constraints |
 | `.github/workflows/` | Continuous integration configuration |
 
 ## Technical Documentation
 
 - [Technical design](docs/technical_design.md): methodology, inference architecture, governance, monitoring, retraining, and limitations.
-- [Experimental comparison](reports/phase_31_handoff_model_comparison.csv): retained benchmark and challenger results.
+- [Model results and documentation evidence](docs/model_results_evidence.md): exact benchmark and challenger metrics, configuration, lifecycle evidence, and verification boundaries.
+- [Experimental comparison](reports/phase_31_handoff_model_comparison.csv): underlying benchmark and challenger results.
 - [Promotion decision](reports/phase_32_promotion_decision.json): recorded lifecycle decision, distinct from current runtime identity.
 - [Drift policy](reports/phase_33_drift_policy.json): reference and current-window monitoring rules.
 - [Retraining contract](reports/phase_34_retraining_contract.json): evidence requirements and retraining boundaries.
+- [Demonstration guide](docs/demo_guide.md): live application
+  walkthrough, controlled failure handling, model governance,
+  monitoring, and retraining evidence.
 
 ## Limitations and Scope
 

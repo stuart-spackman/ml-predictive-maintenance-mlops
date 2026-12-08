@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="990" viewBox="0 0 1200 990" role="img" aria-labelledby="title desc">
+<title id="title">Predictive Maintenance MLOps — system architecture</title>
+<desc id="desc">Three planes: offline model development and governance, request-driven inference using a frozen Random Forest artifact, and separate operational feedback workflows. The recorded Extra Trees registry promotion did not perform a deployment cutover. Drift monitoring uses local telemetry and delayed-label retraining logic is demonstrated using controlled scenarios.</desc>
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#40576e"/></marker>
+  <marker id="dasharr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a36b26"/></marker>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#172b45}
+    .title{font-size:30px;font-weight:700}.subtitle{font-size:16px;fill:#526579}
+    .heading{font-size:20px;font-weight:700}.tag{font-size:13px;font-weight:700;letter-spacing:1px;fill:#526579}
+    .node{fill:#fff;stroke:#b6c4d1;stroke-width:1.4;rx:10}.node-title{font-size:17px;font-weight:700;text-anchor:middle}.node-sub{font-size:14px;fill:#43556b;text-anchor:middle}
+    .arrow{stroke:#40576e;stroke-width:2;fill:none;marker-end:url(#arr)}.dashed{stroke:#a36b26;stroke-width:2;stroke-dasharray:7 6;fill:none;marker-end:url(#dasharr)}
+    .small{font-size:14px;fill:#526579}.callout{font-size:14px;font-weight:700;fill:#86551d}
+  </style>
+</defs>
+<rect width="1200" height="990" fill="#fff"/>
+<text x="36" y="46" class="title">Predictive Maintenance MLOps</text>
+<text x="36" y="73" class="subtitle">NASA C-MAPSS FD001 · RUL regression · three execution planes</text>
+<!-- Development -->
+<rect x="24" y="98" width="1152" height="198" rx="14" fill="#f1f5fa" stroke="#cbd6e2"/>
+<text x="45" y="131" class="heading">01  Model development &amp; governance</text><text x="1153" y="130" class="tag" text-anchor="end">OFFLINE WORKFLOWS</text>
+<rect class="node" x="45" y="151" width="205" height="88"/><text x="147.5" y="181" class="node-title">FD001 histories</text><text x="147.5" y="205" class="node-sub">Targets &amp; causal features</text>
+<rect class="node" x="285" y="151" width="235" height="88"/><text x="402.5" y="181" class="node-title">Train &amp; evaluate</text><text x="402.5" y="205" class="node-sub">Engine-grouped CV</text>
+<rect class="node" x="555" y="151" width="230" height="88"/><text x="670" y="181" class="node-title">Promotion gates</text><text x="670" y="205" class="node-sub">Quality &amp; compatibility</text>
+<rect class="node" x="820" y="151" width="330" height="88"/><text x="985" y="176" class="node-title">MLflow registry</text><text x="985" y="198" class="node-sub">Recorded champion: Extra Trees v3</text><text x="985" y="219" class="node-sub">Phase 3.2 promotion record</text>
+<path class="arrow" d="M250 195H285"/><path class="arrow" d="M520 195H555"/><path class="arrow" d="M785 195H820"/>
+<text x="45" y="275" class="small">Retained evaluation reports and promotion evidence support lifecycle claims.</text>
+<!-- Cutover boundary -->
+<path class="dashed" d="M985 239V328"/><rect x="650" y="299" width="315" height="29" rx="6" fill="#fff"/><text x="958" y="318" text-anchor="end" class="callout">Explicit cutover required · not performed</text>
+<!-- Serving -->
+<rect x="24" y="335" width="1152" height="280" rx="14" fill="#edf8f7" stroke="#b7d8d4"/>
+<text x="45" y="369" class="heading">02  Inference &amp; serving</text><text x="1153" y="368" class="tag" text-anchor="end">REQUEST-DRIVEN</text>
+<rect class="node" x="45" y="397" width="205" height="95"/><text x="147.5" y="427" class="node-title">Streamlit / client</text><text x="147.5" y="452" class="node-sub">Observed engine history</text>
+<rect class="node" x="285" y="397" width="180" height="95"/><text x="375" y="427" class="node-title">FastAPI</text><text x="375" y="452" class="node-sub">HTTP adapter</text>
+<rect class="node" x="500" y="397" width="285" height="95"/><text x="642.5" y="421" class="node-title">Inference pipeline</text><text x="642.5" y="445" class="node-sub">Validation · causal features</text><text x="642.5" y="468" class="node-sub">Ordered 36-feature contract</text>
+<rect class="node" x="820" y="397" width="330" height="95"/><text x="985" y="421" class="node-title">Frozen Random Forest artifact</text><text x="985" y="445" class="node-sub">Configured serving path</text><text x="985" y="468" class="node-sub">Verified on startup</text>
+<path class="arrow" d="M250 445H285"/><path class="arrow" d="M465 445H500"/><path class="arrow" d="M785 445H820"/>
+<path class="arrow" d="M985 492V519H147V492"/><rect x="705" y="505" width="257" height="28" rx="5" fill="#edf8f7"/><text x="833.5" y="524" class="small" text-anchor="middle">RUL response via inference &amp; API</text>
+<rect class="node" x="285" y="551" width="180" height="45"/><text x="375" y="579" class="node-title">Service events</text>
+<rect class="node" x="500" y="551" width="285" height="45"/><text x="642.5" y="579" class="node-title">Successful prediction events</text>
+<path class="arrow" d="M375 492V551"/><path class="arrow" d="M642 492V551"/>
+<!-- Feedback -->
+<rect x="24" y="648" width="1152" height="260" rx="14" fill="#f7f5f0" stroke="#ded5c6"/>
+<text x="45" y="681" class="heading">03  Operational feedback</text><text x="1153" y="680" class="tag" text-anchor="end">SEPARATE ANALYSIS &amp; DECISIONS</text>
+<path class="arrow" d="M375 596V630H147V710"/><path class="arrow" d="M642 596V630H430V710"/>
+<rect class="node" x="45" y="710" width="205" height="78"/><text x="147.5" y="739" class="node-title">Service health</text><text x="147.5" y="762" class="node-sub">Status · latency · errors</text>
+<rect class="node" x="285" y="710" width="290" height="78"/><text x="430" y="739" class="node-title">PSI drift monitoring</text><text x="430" y="762" class="node-sub">Local events vs. frozen reference</text>
+<rect class="node" x="610" y="710" width="245" height="78"/><text x="732.5" y="739" class="node-title">Delayed-label metrics</text><text x="732.5" y="762" class="node-sub">Paired predictions &amp; outcomes</text>
+<rect class="node" x="890" y="710" width="260" height="78"/><text x="1020" y="739" class="node-title">Controlled label scenarios</text><text x="1020" y="762" class="node-sub">No live outcome pipeline</text>
+<path class="dashed" d="M890 749H855"/>
+<rect class="node" x="285" y="823" width="570" height="62"/><text x="570" y="848" class="node-title">Investigation &amp; retraining decision / handoff</text><text x="570" y="869" class="node-sub">Separate challenger if authorized · no genuine production retraining</text>
+<path class="arrow" d="M147 788V854H285"/><path class="arrow" d="M430 788V823"/><path class="arrow" d="M732 788V823"/>
+<!-- Legend -->
+<path class="arrow" d="M45 934H93"/><text x="105" y="939" class="small">Implemented information flow or analysis relationship</text>
+<path class="dashed" d="M655 934H703"/><text x="715" y="939" class="small">Conditional boundary / simulated evidence</text>
+<text x="45" y="971" class="small">Portfolio scope: local serving and monitoring; registry promotion is not deployment; no live industrial fleet.</text>
+</svg>

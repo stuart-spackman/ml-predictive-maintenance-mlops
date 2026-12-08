@@ -5,7 +5,7 @@
     "alert_proves_accuracy_degradation": false
   },
   "distribution_count_when_evaluable": 37,
-  "observed_state_at_validation": "insufficient_data",
+  "observed_state_at_validation": "alert",
   "phase": "3.3",
   "possible_states": [
     "reference_incompatible",
