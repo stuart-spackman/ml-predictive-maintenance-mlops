@@ -8,40 +8,37 @@ dist/
 # Virtual environments
 .venv/
 venv/
+.venv-repro/
 
-# Testing / development caches
+# Testing and development caches
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
+htmlcov/
 
 # Jupyter temporary files
 .ipynb_checkpoints/
 
-# Microsoft Office temporary/lock files
+# Microsoft Office temporary files
 ~$*
 
 # macOS metadata
 .DS_Store
 
-# Environment variables / secrets
+# Environment variables and secrets
 .env
 .env.*
+!.env.example
 
-# MLflow local artifacts
+# Local MLflow state and artifacts
 mlruns/
 mlartifacts/
-.venv-repro/
-
-# Local MLflow state
 mlflow.db
 mlflow.db-shm
 mlflow.db-wal
-mlartifacts/
-mlruns/
 
-# Local runtime telemetry
+# Local runtime telemetry and monitoring
 runtime/telemetry/
-
-# Local runtime monitoring state
 runtime/monitoring/

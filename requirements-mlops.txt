@@ -1,8 +1,0 @@
-mlflow
-fastapi
-uvicorn[standard]
-pydantic
-pytest
-httpx
-evidently
-prometheus-client
