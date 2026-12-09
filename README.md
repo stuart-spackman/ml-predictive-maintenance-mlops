@@ -1,183 +1,168 @@
 # Predictive Maintenance MLOps
 
-An end-to-end, production-oriented machine learning project for predicting turbofan-engine Remaining Useful Life (RUL) using NASA C-MAPSS FD001. The project extends leakage-aware model development into reusable inference, API serving, containerization, automated testing, model lifecycle governance, drift monitoring, and evidence-driven retraining decisions.
+This is a personal machine learning engineering project focused on predicting the remaining useful life (RUL) of turbofan engines using NASA C-MAPSS FD001. My goal was to go beyond training a regression model and learn how the rest of an ML system fits together, from data preparation and evaluation to API serving, testing, model governance, monitoring, and retraining decisions.
+
+The application runs locally and uses simulated engine data. It is not a live industrial deployment.
 
 ## Project at a Glance
 
 | Area | Implementation |
 |---|---|
-| Problem | Estimate remaining engine operating cycles before failure |
-| Dataset | NASA C-MAPSS FD001 simulated degradation trajectories |
-| ML task | Supervised regression |
+| Prediction task | Estimate the number of operating cycles remaining before engine failure |
+| Dataset | NASA C-MAPSS FD001 |
 | Evaluation | Engine-grouped cross-validation and causal temporal feature engineering |
-| Model development | Random Forest benchmark and Extra Trees challenger experimentation |
-| Inference | Validated engine history, locked feature contract, and verified fitted artifacts |
+| Models | Random Forest benchmark and Extra Trees challenger |
+| Inference | Validated engine history, 36-feature contract, and artifact verification |
 | Serving | FastAPI REST API and Streamlit client |
-| Software quality | pytest, branch coverage, Docker, and continuous integration |
-| Model lifecycle | MLflow experiment tracking, model versioning, and governed promotion |
-| Monitoring | Structured telemetry and Population Stability Index (PSI) drift detection |
-| Retraining | Delayed-label performance assessment and evidence-driven challenger authorization |
-
-This is a local portfolio implementation of production-oriented ML engineering patterns, not a live industrial fleet deployment.
+| Software quality | pytest, branch coverage, Docker, and GitHub Actions CI |
+| Model governance | MLflow experiment tracking, versioning, and promotion gates |
+| Monitoring | Structured telemetry and Population Stability Index (PSI) |
+| Retraining | Delayed-label performance assessment and challenger authorization |
 
 ## System Architecture
 
 ![Predictive Maintenance MLOps System Architecture](docs/assets/system_architecture.svg)
 
-The architecture separates offline model development and governance, request-driven inference, and operational feedback workflows. Solid arrows represent implemented information flows or analysis relationships; dashed arrows represent conditional boundaries or controlled simulation evidence.
+I separated model development and governance from the request-driven inference path and the operational feedback workflows. Solid arrows show implemented information flows or analysis relationships; dashed arrows show conditional relationships or evidence from controlled simulations.
 
-The serving path uses the frozen Random Forest artifact. The recorded Extra Trees registry promotion did not perform a deployment cutover. Monitoring analysis runs separately from prediction requests, and delayed-label performance and retraining decisions are demonstrated using controlled scenarios rather than a live outcome-ingestion pipeline.
+The serving configuration uses the frozen Random Forest artifact. Extra Trees was promoted in the MLflow registry, but that promotion did not include a deployment cutover. Monitoring runs separately from prediction requests, and the delayed-label and retraining workflows are demonstrated with controlled examples.
 
 ## Application Demonstration
 
-The Streamlit application provides an interactive interface
-for requesting latest-cycle Remaining Useful Life predictions
-through the FastAPI backend.
+The Streamlit interface accepts engine operating history and requests an RUL prediction from the FastAPI backend. See the [demonstration guide](docs/demo_guide.md) for a walkthrough of the application and its supporting MLOps capabilities.
 
-For a guided walkthrough of the application and its supporting
-MLOps capabilities, see the
-[Demonstration Guide](docs/demo_guide.md).
-
-### Application Overview
+### Application overview
 
 ![Streamlit Application Overview](docs/assets/streamlit_overview.png)
 
-### Successful End-to-End Inference
+### Successful prediction
 
 ![Successful RUL Prediction](docs/assets/successful_prediction.png)
 
-The application demonstrates the integration of engine-history
-input, backend validation, temporal feature engineering,
-model inference, and prediction presentation.
+The application processes the engine history, constructs the required temporal features, and displays the estimated RUL for the latest cycle.
 
-### Controlled Failure Handling
+### Invalid input handling
 
 ![Invalid Input Handling](docs/assets/invalid_input.png)
 
-Input-contract enforcement prevents unsupported engine
-histories from producing unreliable predictions.
+The application is designed to reject unsupported engine histories rather than return a prediction for input that violates the inference contract. The screenshots illustrate application behavior; predictive performance is assessed separately in the model evaluation.
 
-These demonstrations exhibit application functionality
-under controlled conditions. Predictive performance is
-evaluated separately through the retained experimental
-evidence.
+## Why I Built This Project
 
-## Why This Project
+My professional background is in semiconductor engineering and quality engineering. After completing my master's degree in computer science, I wanted a project that would let me connect that background in industrial processes and reliability with machine learning and software engineering.
 
-Predictive maintenance requires more than fitting a model with a favorable error metric. A useful ML system must also construct valid predictions from information available at inference time, preserve the identity of the served model, expose a reliable application interface, and respond appropriately to changes in data or performance.
+Predictive maintenance was a natural fit. I was interested not only in how accurately a model could estimate an engine's remaining life, but also in how to make the surrounding application reliable, how to evaluate changes to a model, and how to respond when its inputs or performance change.
 
-The project emphasizes the following engineering principles:
-
-- Preserve engine-level evaluation boundaries and temporal causality.
-- Compare models on compatible evaluation observations and metrics.
-- Reuse feature construction across development and inference.
-- Reject invalid inputs and artifacts rather than produce untrustworthy predictions.
-- Distinguish experimental performance, registry promotion, deployment configuration, and runtime identity.
-- Treat drift as a diagnostic signal, not automatic evidence of performance degradation.
-- Preserve the incumbent while evaluating potential replacements.
+I used AI extensively to assist with code generation throughout the project. My focus was on learning the architecture and underlying methods, understanding the engineering decisions, running and validating the system, and working through implementation problems.
 
 ## Modeling Methodology
 
 ### Dataset and target definition
 
-NASA C-MAPSS FD001 contains simulated turbofan-engine degradation histories. Training trajectories run to failure; official test trajectories are truncated before failure. Each row represents an engine operating cycle, with multiple correlated observations per engine.
+FD001 contains simulated turbofan-engine degradation histories. The training trajectories run to failure, while the official test trajectories end before failure. Each row represents one operating cycle, so rows from the same engine are related rather than independent observations.
 
-For a complete training trajectory, the retrospective target is:
+For a complete run-to-failure training trajectory, the target is:
 
 ```text
 RUL at cycle t = final failure cycle - t
 ```
 
-The eventual failure cycle is used to construct the supervised target, not as a prediction-time input.
+The eventual failure cycle is used to construct the training label, but it is never supplied as a prediction-time feature.
 
 ### Leakage-aware evaluation
 
-Random row splitting can place correlated observations from the same engine in training and validation. The project instead uses engine identity as grouping metadata so that held-out engine trajectories are not used to train the model evaluating them.
+I used engine identity as the grouping variable for cross-validation. A random row split could put observations from the same engine in both training and validation, giving an overly optimistic estimate of performance on unseen engines.
 
-Temporal predictors use information available through the prediction cycle. Learned preprocessing must remain within the relevant training boundary. The guiding rule is: **At cycle t, pretend the universe ends at t.**
+Temporal features use only the history available through the prediction cycle. Any preprocessing that learns from data must be fitted within the appropriate training boundary. The rule I followed was simple: **at cycle t, pretend the universe ends at t.**
 
-The official FD001 test set was historically revealed during initial development and is not treated as a fresh independent holdout for repeated challenger selection.
+I examined the official FD001 test set during initial development and did not reuse it to select later challengers. It is therefore not a fresh independent holdout for those later experiments.
 
 ### Temporal feature engineering
 
-The model incorporates historical sensor behavior rather than relying only on individual sensor snapshots. Historical features are constructed before filtering eligible prediction rows, and feature representations are compared over matched evaluation observations.
+Instead of using individual sensor snapshots alone, the model uses features derived from the engine's observed history. I constructed historical features before filtering eligible prediction rows and compared feature representations over matched sets of observations.
 
-The frozen inference contract requires a complete observed engine history with at least 10 cycles and an exact ordered set of 36 model-ready features. Inference returns one prediction for the latest eligible cycle.
+The inference contract requires a complete observed history of one engine with at least 10 cycles. The fitted model receives exactly 36 features in a specified order and returns one RUL estimate for the latest cycle. Development and inference share the same feature-construction logic.
+
+### Dataset attribution
+
+A. Saxena and K. Goebel (2008). *Turbofan Engine Degradation Simulation Data Set*. NASA Ames Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA.
+
+Source: [NASA C-MAPSS Jet Engine Simulated Data](https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data).
+
+This is an independent educational project and is not affiliated with or endorsed by NASA. The dataset is third-party material; its redistribution and reuse terms are separate from any license covering the project code.
 
 ## Model Development and Results
 
-Model development established a frozen Random Forest benchmark, screened alternative estimators including Extra Trees and Histogram Gradient Boosting, investigated nested hyperparameter tuning, and evaluated weighted versus unweighted training.
+I started with a Random Forest benchmark, then compared Extra Trees and Histogram Gradient Boosting regressors. The experiments included nested grouped cross-validation for hyperparameter tuning and a comparison of weighted and unweighted training.
 
-The final experimental comparison evaluates the fixed, unweighted Extra Trees challenger against the frozen Random Forest benchmark recipe under compatible engine-grouped evaluation conditions. Both recipes use the same 36-feature contract and unweighted training. The incumbent recipe is refitted within experimental training boundaries rather than evaluated using its previously fitted serving artifact.
+The final comparison uses the frozen Random Forest recipe and a fixed, unweighted Extra Trees recipe. Both use the same 36-feature contract and compatible engine-grouped evaluation conditions. The Random Forest recipe was refitted within each training boundary; the already-fitted serving artifact was not used to generate the cross-validation predictions.
 
-The primary metric is pooled out-of-fold RMSE, with pooled out-of-fold MAE as a supporting metric. Both are measured in operating cycles; lower values indicate lower prediction error.
+The primary metric was pooled out-of-fold (OOF) RMSE, with pooled OOF MAE as a supporting metric. Both are measured in operating cycles; lower is better.
 
 | Model recipe | Pooled OOF RMSE (cycles) | Pooled OOF MAE (cycles) |
 |---|---:|---:|
-| Random Forest (frozen benchmark recipe) | 37.835 | 26.624 |
+| Random Forest (benchmark) | 37.835 | 26.624 |
 | Extra Trees (fixed unweighted challenger) | 37.473 | 26.337 |
 
 ![Random Forest and Extra Trees Model Performance Comparison](docs/assets/model_performance.png)
 
-The fixed Extra Trees challenger achieved **0.96% lower pooled OOF RMSE** (0.362 cycles) and **1.08% lower pooled OOF MAE** (0.287 cycles). The chart is generated directly from the retained comparison CSV rather than manually entered metrics.
+Extra Trees achieved **0.96% lower pooled OOF RMSE** (0.362 cycles) and **1.08% lower pooled OOF MAE** (0.287 cycles). The improvement was modest. Rather than continue tuning indefinitely, I moved on to compatibility checks, model governance, and the engineering work around serving and monitoring.
 
-The fixed-recipe evaluation is distinct from nested evaluation of the hyperparameter-selection procedure; a recipe selected using development data is not independently evaluated merely by repeating cross-validation on that same population. Experimental improvements do not independently establish statistical significance, industrial value, registry approval, or deployment.
+These are development-set comparisons, not an independent estimate of the final challenger's generalization performance. The fixed recipe was selected using development data, and its score should not be confused with the nested-CV estimate of the tuning procedure. I have not established statistical significance or an operational benefit from the improvement.
 
-See [Model Results and Documentation Evidence](docs/model_results_evidence.md) for exact metrics, configuration, lifecycle evidence, and interpretation boundaries.
+The chart is generated from the comparison CSV. See [model results and documentation evidence](docs/model_results_evidence.md) for the exact metrics, model configuration, and supporting records.
 
-| Evidence | Retained report |
+| Evidence | Report |
 |---|---|
 | Experiment methodology | [Experiment contract](reports/phase_31_experiment_contract.json) |
-| Final benchmark and challenger comparison | [Model comparison](reports/phase_31_handoff_model_comparison.csv) |
-| Fixed challenger configuration | [Challenger recipe](reports/phase_31_tg3_fixed_challenger_recipe.json) |
-| Experimental handoff | [Phase 3.1 handoff](reports/phase_31_handoff.json) |
-| Recorded promotion decision | [Phase 3.2 promotion decision](reports/phase_32_promotion_decision.json) |
+| Final comparison | [Model comparison](reports/phase_31_handoff_model_comparison.csv) |
+| Fixed Extra Trees configuration | [Challenger recipe](reports/phase_31_tg3_fixed_challenger_recipe.json) |
+| Experimental decision | [Phase 3.1 handoff](reports/phase_31_handoff.json) |
+| Registry promotion | [Phase 3.2 promotion decision](reports/phase_32_promotion_decision.json) |
 
-## Production-Oriented ML Engineering
+## ML Engineering and MLOps
 
-### Reusable inference and API serving
+### Inference and API serving
 
-The inference pipeline validates the observed engine history, constructs causal temporal features, enforces the ordered feature contract, and uses a verified fitted model to estimate latest-cycle RUL. The application loads the fitted artifact during startup rather than fitting or loading a model for every request.
+The inference pipeline validates engine history, constructs temporal features, enforces the ordered feature contract, and uses a verified fitted artifact to estimate RUL. The application loads the model at startup rather than loading or fitting a model for each request.
 
-FastAPI provides the HTTP interface while the inference pipeline remains authoritative for domain validation and model-input construction.
+FastAPI handles HTTP requests and responses. The inference pipeline remains responsible for domain validation and feature construction, so other clients can use the same prediction service without reproducing the ML logic.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/health` | Service health |
-| GET | `/metadata` | Inference and model metadata |
+| GET | `/metadata` | Model and inference-contract metadata |
 | POST | `/predict` | Latest-cycle RUL prediction |
 
-The Streamlit client communicates with the API rather than recreating the inference pipeline.
+### Testing and packaging
 
-### Testing and runtime packaging
+The tests cover inference, input validation, artifact loading, API behavior, monitoring, and retraining decisions. They include failure cases and behavioral invariants rather than just successful predictions. The coverage configuration measures statements and branches and sets a minimum threshold of 60%.
 
-Automated tests cover inference, input validation, artifact handling, API behavior, and monitoring and retraining logic. The testing approach includes behavioral invariants and failure cases, not just successful execution.
-
-Docker packages the API and its frozen inference artifacts. Continuous integration supports automated software verification. The coverage configuration measures branches and statements and sets a minimum coverage threshold of 60%.
+Docker packages the API with its frozen inference artifacts, and GitHub Actions provides continuous integration.
 
 ### Model lifecycle governance
 
-MLflow provides experiment lineage, registered model versions, aliases, and lifecycle metadata. The project separates experimental candidate selection, registration, validation, promotion, deployment, and actual serving identity.
+I used MLflow for experiment lineage, model versioning, and a gated promotion workflow. Predictive performance was only one of the requirements; the challenger also had to meet compatibility, software quality, and provenance requirements.
 
-The [Phase 3.2 promotion record](reports/phase_32_promotion_decision.json) records approval of Extra Trees version 3 in `fd001-rul`, with all required gates passed and the `champion` alias moved from Random Forest version 4 to version 3. It explicitly records that no deployment cutover was performed.
+The [promotion decision](reports/phase_32_promotion_decision.json) records that Extra Trees version 3 passed the required gates and became the `champion` of `fd001-rul`, replacing Random Forest version 4 in the registry. No deployment cutover was performed.
 
-The checked-in Dockerfile packages the Phase 1.6 frozen Random Forest inference artifacts, whose model and specification hashes match the retained identities. A registry alias change does not itself replace those files. The historical promotion record does not establish the present registry alias or the artifact loaded in a currently running application.
+The checked-in Dockerfile still packages the frozen Phase 1.6 Random Forest artifacts. Moving a registry alias does not replace those files. The historical promotion record is not a live lookup of the registry or a measurement of what an independently running API has loaded.
 
-### Monitoring and observability
+### Monitoring
 
-Structured service and prediction telemetry support separate operational and predictive monitoring concerns. Successful prediction events record model identity, prediction context, model-ready feature values, and predicted RUL.
+The API writes separate service-request and prediction events. Prediction telemetry records the actual served-model identity, prediction context, feature values, and estimated RUL.
 
-PSI-based drift monitoring compares current prediction-event distributions against a frozen historical reference. The reference includes the 36 model-input features and predicted RUL. The local monitoring policy uses the latest 30 prediction events and checks compatibility with the reference identity before calculating drift.
+The drift monitor uses Population Stability Index (PSI) to compare the 36 input-feature distributions and the predicted-RUL distribution against frozen historical reference bins. It evaluates the latest 30 prediction events and checks that their model identity is compatible with the reference.
 
-The policy distinguishes stable, warning, alert, insufficient-data, and reference-incompatible states. Its PSI thresholds are operational heuristics, not statistical significance tests. Distribution drift does not independently prove a change in predictive performance.
+The monitor reports stable, warning, alert, insufficient-data, or reference-incompatible states. Its thresholds are operational heuristics. A drift alert is a reason to investigate, not proof that the model's prediction error has increased.
 
-### Delayed-label performance and retraining
+### Delayed labels and retraining
 
-Direct performance assessment requires trustworthy outcomes aligned to the original predictions. The delayed-label decision logic evaluates RMSE and MAE from paired predictions and outcomes.
+True RUL may not be available when a prediction is made. Once trustworthy outcomes are available and aligned with the original predictions, RMSE and MAE can be used to assess performance directly.
 
-Retraining is considered only after investigation and evidence checks, rather than automatically following an alert. An eligible retraining decision permits fitting a separate challenger, which would still require evaluation, validation, promotion, and an explicit deployment decision.
+The retraining decision logic considers the quality of that evidence and the results of an investigation before authorizing a separate challenger fit. The existing model remains unchanged while a challenger would undergo evaluation, validation, promotion, and a separate deployment decision.
 
-Controlled scenarios exercise this decision workflow without claiming genuine production degradation, new industrial labels, or a real retraining event. The incumbent is preserved to support comparison and potential rollback.
+I tested this decision workflow with controlled scenarios. It does not ingest live outcome labels or automatically retrain and deploy models.
 
 ## Running the Project
 
@@ -185,15 +170,13 @@ Controlled scenarios exercise this decision workflow without claiming genuine pr
 
 - Git
 - Python 3.13 (`>=3.13,<3.14`; developed using Python 3.13.1)
-- Docker, for containerized API execution
+- Docker, if running the containerized API
 
-The commands below assume a macOS or Linux shell and execution from the repository root. Windows users should adapt shell and virtual-environment activation commands accordingly.
+The commands below assume a macOS or Linux shell and are run from the repository root. Windows users will need to adapt the shell and virtual-environment activation commands.
 
 ### Local installation
 
-Clone this repository using its GitHub clone URL and change into the cloned repository directory.
-
-Create and activate a virtual environment using Python 3.13:
+Clone the repository using its GitHub clone URL and change into the cloned directory. Create and activate a virtual environment:
 
 ```bash
 python3.13 -m venv .venv
@@ -201,14 +184,14 @@ source .venv/bin/activate
 python --version
 ```
 
-Install the project in editable mode with its development, demo, and MLOps dependencies, using the retained dependency constraints:
+Install the project with its development, demo, and MLOps dependencies:
 
 ```bash
 python -m pip install -c requirements/constraints.txt -e ".[dev,demo,mlops]"
 python -m pip check
 ```
 
-For notebook-based model development and visualization, additionally install the notebook dependencies:
+For the notebooks and chart generation, install the notebook dependencies as well:
 
 ```bash
 python -m pip install -c requirements/constraints.txt -e ".[notebook]"
@@ -216,7 +199,7 @@ python -m pip install -c requirements/constraints.txt -e ".[notebook]"
 
 ### Data and model artifacts
 
-The following files are tracked in the repository:
+The application and experiment workflows expect the following files at these locations:
 
 **FD001 dataset**
 
@@ -226,6 +209,8 @@ data/raw/CMAPSSData/
 ├── test_FD001.txt
 └── RUL_FD001.txt
 ```
+
+If the raw dataset is not included in your checkout, obtain it from the [NASA dataset source](https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data) and place the FD001 files in the directory above.
 
 **Frozen inference artifacts**
 
@@ -246,28 +231,28 @@ reports/
 └── phase_33_reference_prediction_events.csv
 ```
 
-The retained model artifact makes it possible to run inference without repeating model training. The retained reference artifacts support drift evaluation without reconstructing the historical reference population. The Dockerfile packages the inference artifacts without copying the raw training data.
+The frozen fitted model allows the API to run without repeating training. The reference files allow the drift monitor to run without rebuilding the historical reference population. The Dockerfile packages the inference artifacts without the raw training data.
 
-Only load serialized model artifacts from trusted sources. Artifact integrity checks do not make untrusted serialized objects safe.
+Only load serialized model artifacts from trusted sources. Hash verification alone does not make an untrusted serialized object safe.
 
 ### Start the API locally
 
-In terminal 1, from the repository root with the virtual environment active:
+In terminal 1, with the virtual environment active:
 
 ```bash
 python -m uvicorn predictive_maintenance.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Leave this process running. Interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) when the default FastAPI documentation is enabled.
+Leave this running. The interactive API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) when the default FastAPI documentation is enabled.
 
-In terminal 2, verify the API is responding:
+In another terminal, check that the API responds:
 
 ```bash
 curl -fsS http://127.0.0.1:8000/health
 curl -fsS http://127.0.0.1:8000/metadata
 ```
 
-These checks establish health and metadata availability; they are not a substitute for a successful prediction request.
+These checks verify service availability and metadata, not prediction execution.
 
 ### Run the Streamlit client
 
@@ -278,39 +263,37 @@ source .venv/bin/activate
 python -m streamlit run src/predictive_maintenance/demo/app.py
 ```
 
-The client defaults to `http://127.0.0.1:8000`. Open the local Streamlit URL printed in the terminal to use the application.
+The client defaults to `http://127.0.0.1:8000`. Open the local Streamlit URL printed in the terminal and follow the [demonstration guide](docs/demo_guide.md) to try a prediction.
 
 ### Run the API with Docker
 
-Docker is an alternative to running Uvicorn directly on the host. Stop any existing service occupying host port 8000 before starting the container. Ensure the Docker daemon is running (for example, Docker Desktop on macOS).
-
-From the repository root:
+Docker is an alternative to running Uvicorn directly. Stop any existing service using host port 8000 and make sure the Docker daemon is running.
 
 ```bash
 docker build -t pm-api .
 docker run --rm -p 127.0.0.1:8000:8000 pm-api
 ```
 
-Leave the container running and execute the same health and metadata checks from another terminal:
+Leave the container running and check the endpoints from another terminal:
 
 ```bash
 curl -fsS http://127.0.0.1:8000/health
 curl -fsS http://127.0.0.1:8000/metadata
 ```
 
-The Streamlit client can run locally using the same default API URL. Stop the foreground container with `Ctrl+C` when finished.
+The local Streamlit client can connect using the same default API address. Press `Ctrl+C` in the Docker terminal to stop the container.
 
-The Docker quickstart packages the API, not a complete MLflow or monitoring infrastructure. Its local telemetry is not preserved after container removal unless appropriate persistent storage is configured.
+This image packages the API, not the entire MLflow and monitoring environment. Container-local telemetry is lost when the container is removed unless persistent storage is configured.
 
 ### Run automated tests
 
-With the local virtual environment active and development dependencies installed:
+With the development dependencies installed:
 
 ```bash
 python -m pytest -q
 ```
 
-Run the coverage quality gate:
+To run the coverage and dependency checks:
 
 ```bash
 python -m pytest --cov=predictive_maintenance --cov-report=term-missing -q
@@ -319,71 +302,75 @@ python -m pip check
 
 ### Evaluate runtime drift monitoring
 
-After collecting successful prediction events through the local API, run the local monitoring utility from the repository root:
+After generating successful predictions through the local API, run:
 
 ```bash
 python scripts/phase33_monitor_runtime.py
 ```
 
-This is an on-demand monitoring operation, not a continuously scheduled production monitor. A window with fewer than 30 compatible prediction events cannot establish a stable distribution; a reference-incompatible window must be reconciled before evaluation. The presence of reference files alone does not imply current telemetry exists.
+This is an on-demand check, not a scheduled monitoring service. Fewer than 30 compatible prediction events are insufficient for a distribution assessment. A reference-incompatible window must be reconciled before evaluation. The reference files do not substitute for actual prediction telemetry.
 
 ### Regenerate the model-performance chart
 
-With the notebook dependencies installed, run from the repository root:
+With the notebook dependencies installed:
 
 ```bash
 python scripts/build_model_performance.py
 ```
 
-The script reads `reports/phase_31_handoff_model_comparison.csv` and generates `docs/assets/model_performance.png` without retraining either model.
+This reads `reports/phase_31_handoff_model_comparison.csv` and generates `docs/assets/model_performance.png` without retraining either model.
 
-### Reproducing experiments
+## Reproducibility
 
-Running the existing application and reproducing the model-development experiments are separate objectives. The application uses retained fitted artifacts. Experimental reproduction additionally requires the raw dataset, applicable dependencies, evaluation scripts, feature configurations, grouped splits, and experiment policies.
+On December 8, 2026, I validated the application from a fresh remote Git clone on my Mac (macOS 26.7.3, ARM64, Python 3.13.1). I created a new virtual environment, installed the declared dependencies, checked the model artifacts, ran the tests, exercised the FastAPI and Streamlit application, and built and ran the Docker image. The checks passed on that environment.
 
-Start with the [experiment contract](reports/phase_31_experiment_contract.json), the [fixed challenger recipe](reports/phase_31_tg3_fixed_challenger_recipe.json), and the [experiment ledger](reports/phase_31_experiment_ledger.csv). Fresh-clone execution and full experimental reproduction should be verified separately; the instructions above do not claim that an independent reproduction has already been performed.
+The runtime monitor correctly returned `insufficient_data`: there were four prediction events, fewer than the 30 required for a drift assessment. No PSI distribution comparisons were performed on that window.
+
+The validated repository commit was `0d37d0a4bfc5a5f615f05acf75ef4622eb8263cd`. See the [reproducibility validation record](docs/reproducibility_check.md) for the environment, checks, and limitations.
+
+This was a same-machine fresh-clone validation, not an independent third-party or cross-platform reproduction. Running the application with the existing fitted artifact is also different from reproducing all the original training and evaluation experiments or restoring the historical local MLflow registry.
+
+For experimental reproduction, start with the [experiment contract](reports/phase_31_experiment_contract.json), [fixed challenger recipe](reports/phase_31_tg3_fixed_challenger_recipe.json), and [experiment ledger](reports/phase_31_experiment_ledger.csv). The dataset, feature definitions, grouped splits, dependencies, and evaluation scripts are all relevant to that process.
 
 ## Repository Organization
 
-| Location | Responsibility |
+| Location | Contents |
 |---|---|
-| `src/predictive_maintenance/data/` | Data loading, target construction, and evaluation preparation |
+| `src/predictive_maintenance/data/` | Data loading, targets, and evaluation preparation |
 | `src/predictive_maintenance/features/` | Feature definitions and temporal feature engineering |
-| `src/predictive_maintenance/inference/` | Artifact loading, domain validation, and prediction |
+| `src/predictive_maintenance/inference/` | Artifact loading, validation, and prediction |
 | `src/predictive_maintenance/api/` | FastAPI application |
 | `src/predictive_maintenance/demo/` | Streamlit client and HTTP integration |
 | `src/predictive_maintenance/monitoring/` | Telemetry and drift monitoring |
 | `src/predictive_maintenance/retraining/` | Performance assessment and retraining decisions |
-| `data/` | Dataset and data resources |
+| `data/` | Dataset resources |
 | `notebooks/` | Exploratory modeling and analysis |
-| `tests/` | Automated software verification |
+| `tests/` | Automated software tests |
 | `scripts/` | Experiments, validation, and operational utilities |
-| `reports/` | Retained experimental evidence, policies, and model artifacts |
+| `reports/` | Evaluation records, policies, and model artifacts |
 | `docs/` | Technical documentation |
-| `docs/assets/` | Curated portfolio visualizations |
+| `docs/assets/` | Diagrams, charts, and screenshots |
 | `requirements/` | Dependency constraints |
 | `.github/workflows/` | Continuous integration configuration |
 
 ## Technical Documentation
 
-- [Technical design](docs/technical_design.md): methodology, inference architecture, governance, monitoring, retraining, and limitations.
-- [Model results and documentation evidence](docs/model_results_evidence.md): exact benchmark and challenger metrics, configuration, lifecycle evidence, and verification boundaries.
-- [Experimental comparison](reports/phase_31_handoff_model_comparison.csv): underlying benchmark and challenger results.
-- [Promotion decision](reports/phase_32_promotion_decision.json): recorded lifecycle decision, distinct from current runtime identity.
-- [Drift policy](reports/phase_33_drift_policy.json): reference and current-window monitoring rules.
-- [Retraining contract](reports/phase_34_retraining_contract.json): evidence requirements and retraining boundaries.
-- [Demonstration guide](docs/demo_guide.md): live application
-  walkthrough, controlled failure handling, model governance,
-  monitoring, and retraining evidence.
+- [Technical design](docs/technical_design.md) — modeling methodology, inference architecture, governance, monitoring, and retraining.
+- [Model results and documentation evidence](docs/model_results_evidence.md) — exact metrics, estimator configuration, and lifecycle evidence.
+- [Experimental comparison](reports/phase_31_handoff_model_comparison.csv) — underlying benchmark and challenger results.
+- [Promotion decision](reports/phase_32_promotion_decision.json) — recorded approval and registry promotion, separate from deployment.
+- [Drift policy](reports/phase_33_drift_policy.json) — reference and current-window monitoring rules.
+- [Retraining contract](reports/phase_34_retraining_contract.json) — evidence requirements and retraining boundaries.
+- [Demonstration guide](docs/demo_guide.md) — application walkthrough and MLOps examples.
+- [Reproducibility validation](docs/reproducibility_check.md) — fresh-clone execution, environment reconstruction, artifact verification, and container validation.
 
 ## Limitations and Scope
 
-- FD001 is a simulated benchmark rather than a live industrial fleet.
-- Experimental results do not establish statistical significance, operational cost savings, or observed production performance.
-- The official test set is not a fresh holdout for later candidate selection.
-- Local telemetry and controlled drift scenarios do not constitute distributed production observability.
-- Delayed-label performance decisions use controlled examples; a live outcome-label pipeline and representative production performance baseline are outside the demonstrated scope.
-- No genuine production retraining event, automatic challenger deployment, or executed production rollback is claimed.
-- Registry promotion, deployment configuration, and runtime serving identity must be verified separately.
+- The dataset is simulated. The system has not served a live industrial fleet, and the experimental results do not establish maintenance cost savings or statistical significance.
+- The official test set was used during initial development and is not a fresh holdout for subsequent challenger selection.
+- Monitoring uses local telemetry and controlled drift scenarios rather than distributed production infrastructure.
+- Delayed-label performance decisions use controlled examples, not an operational outcome-label pipeline or a representative production performance baseline.
+- No actual production retraining, automatic challenger deployment, or executed production rollback has been demonstrated.
+- Registry promotion, deployment configuration, and runtime serving identity are separate states.
 
-The project demonstrates how disciplined modeling and production-oriented software engineering can be connected while preserving explicit evidence and lifecycle boundaries.
+If I were extending this project for industrial use, my priorities would be representative operating data, reliable outcome-label collection, centralized monitoring, and a controlled deployment and rollback mechanism. For this portfolio, I chose to focus on the engineering foundations and the reasoning behind those decisions.
